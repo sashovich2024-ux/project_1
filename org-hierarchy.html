@@ -1,0 +1,363 @@
+<title>Иерархия организации</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: full-screen 3D scene, compact header top-left, details panel bottom-right (bottom sheet on phones) */
+:root {
+  --bg: #eef1f6;
+  --fg: #16202e;
+  --muted: #5b6878;
+  --line: #9aa8bb;
+  --panel: rgba(255,255,255,.86);
+  --panel-border: #d3dae4;
+  --org: #2b4c7e;
+  --admin: #d0782a;
+  --duty: #2f8f83;
+  --task: #7d8ea5;
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d131c; --fg: #e4eaf2; --muted: #92a0b2; --line: #3c4a5e;
+    --panel: rgba(20,28,40,.88); --panel-border: #2a3547;
+    --org: #6f9be0; --admin: #f0a05a; --duty: #4fc0b2; --task: #8797ad;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d131c; --fg: #e4eaf2; --muted: #92a0b2; --line: #3c4a5e;
+  --panel: rgba(20,28,40,.88); --panel-border: #2a3547;
+  --org: #6f9be0; --admin: #f0a05a; --duty: #4fc0b2; --task: #8797ad;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-display);
+  overflow: hidden; position: relative;
+}
+#stage { position: absolute; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#stage canvas:active { cursor: grabbing; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl {
+  position: absolute; transform: translate(-50%, -140%);
+  white-space: nowrap; font-size: 13px; font-weight: 600;
+  padding: 3px 8px; border-radius: 6px;
+  background: var(--panel); border: 1px solid var(--panel-border);
+  transition: opacity .2s;
+}
+.lbl.org { font-size: 15px; font-weight: 800; }
+.lbl.task { font-size: 11px; font-weight: 400; color: var(--muted); }
+header {
+  position: absolute; top: 0; left: 0;
+  padding-top: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 30rem; pointer-events: none;
+}
+h1 { margin: 0; font-size: 1.4rem; font-weight: 800; text-wrap: balance; }
+header p { margin: .35rem 0 0; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-top: .6rem; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#panel {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(22rem, calc(100% - 32px));
+  background: var(--panel); border: 1px solid var(--panel-border);
+  border-radius: 10px; padding: 14px 16px;
+  backdrop-filter: blur(8px);
+}
+#panel .kind { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#panel h2 { margin: .2rem 0 .4rem; font-size: 1.1rem; }
+#panel p { margin: 0 0 .5rem; font-size: .85rem; line-height: 1.5; color: var(--muted); }
+#panel ul { margin: 0; padding-left: 1.1rem; font-size: .85rem; line-height: 1.6; }
+#panel .note { margin-top: .6rem; font-size: .72rem; font-family: var(--font-mono); color: var(--muted); }
+.controls { display: flex; gap: .5rem; margin-top: .7rem; }
+button {
+  font: inherit; font-size: .8rem; font-weight: 600;
+  background: transparent; color: var(--fg);
+  border: 1px solid var(--panel-border); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--line); }
+button:focus-visible { outline: 2px solid var(--admin); outline-offset: 2px; }
+@media (max-width: 520px) {
+  header p { display: none; }
+  #panel { left: max(16px, env(safe-area-inset-left, 0px)); width: auto; max-height: 40%; overflow-y: auto; }
+}
+</style>
+
+<div id="stage"></div>
+<div id="labels"></div>
+
+<header>
+  <h1>Иерархия организации</h1>
+  <p>Перетащите, чтобы вращать, колёсико или щипок для масштаба. Нажмите на узел, чтобы увидеть обязанности.</p>
+  <div class="legend">
+    <span><i style="background:var(--org)"></i>Организация</span>
+    <span><i style="background:var(--admin)"></i>Участник</span>
+    <span><i style="background:var(--duty)"></i>Зона ответственности</span>
+    <span><i style="background:var(--task)"></i>Задача</span>
+  </div>
+</header>
+
+<aside id="panel" aria-live="polite">
+  <div class="kind" id="p-kind"></div>
+  <h2 id="p-title"></h2>
+  <p id="p-desc"></p>
+  <ul id="p-list"></ul>
+  <div class="note">Зоны ответственности приведены как пример и уточняются.</div>
+  <div class="controls">
+    <button id="btn-rotate" type="button">Пауза вращения</button>
+    <button id="btn-reset" type="button">Сбросить вид</button>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  // ---------- Данные иерархии ----------
+  const ORG = {
+    id: "org", kind: "org", name: "Организация",
+    desc: "Корневой уровень. Пока в организации один участник.",
+    children: [{
+      id: "admin", kind: "admin", name: "Системный администратор",
+      desc: "Единственный участник. Владелец организации, отвечает за инфраструктуру и доступы.",
+      children: [
+        { id: "d1", kind: "duty", name: "Доступы и учётные записи", tasks: ["Приглашение участников", "Роли и команды", "Двухфакторная аутентификация"] },
+        { id: "d2", kind: "duty", name: "Репозитории", tasks: ["Создание и настройка", "Защита веток", "Шаблоны и правила"] },
+        { id: "d3", kind: "duty", name: "CI/CD", tasks: ["Пайплайны сборки", "Секреты окружений", "Релизы"] },
+        { id: "d4", kind: "duty", name: "Безопасность", tasks: ["Аудит доступа", "Сканирование зависимостей", "Ротация ключей"] },
+        { id: "d5", kind: "duty", name: "Резервное копирование", tasks: ["Бэкапы репозиториев", "Проверка восстановления"] },
+        { id: "d6", kind: "duty", name: "Мониторинг и поддержка", tasks: ["Журнал событий", "Обновления", "Документация"] }
+      ]
+    }]
+  };
+  const KIND_LABEL = { org: "Организация", admin: "Участник", duty: "Зона ответственности", task: "Задача" };
+
+  // ---------- Сцена ----------
+  const stage = document.getElementById("stage");
+  const labelsEl = document.getElementById("labels");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+  const root = new THREE.Group();
+  scene.add(root);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7);
+  sun.position.set(6, 12, 8);
+  scene.add(sun);
+
+  const css = () => getComputedStyle(document.documentElement);
+  const tok = (n) => css().getPropertyValue(n).trim();
+
+  const nodes = [];   // { data, mesh, label, kind }
+  const lines = [];
+  const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 });
+
+  function addNode(data, kind, pos, size) {
+    const geo = kind === "org" ? new THREE.OctahedronGeometry(size, 0)
+              : kind === "admin" ? new THREE.IcosahedronGeometry(size, 1)
+              : new THREE.SphereGeometry(size, 24, 16);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1, flatShading: kind === "org" });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    root.add(mesh);
+    const label = document.createElement("div");
+    label.className = "lbl " + kind;
+    label.textContent = data.name;
+    labelsEl.appendChild(label);
+    const n = { data, mesh, label, kind };
+    mesh.userData.node = n;
+    nodes.push(n);
+    return n;
+  }
+  function link(a, b) {
+    const g = new THREE.BufferGeometry().setFromPoints([a.mesh.position, b.mesh.position]);
+    const l = new THREE.Line(g, lineMat);
+    root.add(l);
+    lines.push(l);
+  }
+
+  const orgNode = addNode(ORG, "org", new THREE.Vector3(0, 6.5, 0), 0.9);
+  const adminData = ORG.children[0];
+  const adminNode = addNode(adminData, "admin", new THREE.Vector3(0, 3, 0), 0.75);
+  link(orgNode, adminNode);
+  const duties = adminData.children;
+  duties.forEach((d, i) => {
+    const a = (i / duties.length) * Math.PI * 2;
+    const R = 6;
+    const dn = addNode(d, "duty", new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R), 0.5);
+    link(adminNode, dn);
+    d.tasks.forEach((t, j) => {
+      const spread = 0.55;
+      const ta = a + (j - (d.tasks.length - 1) / 2) * spread * 0.45;
+      const r2 = R + 2.4;
+      const tn = addNode({ name: t, parent: d }, "task", new THREE.Vector3(Math.cos(ta) * r2, -2.6, Math.sin(ta) * r2), 0.22);
+      link(dn, tn);
+    });
+  });
+
+  // Платформа-подложка с кольцами уровней
+  const ringMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35 });
+  [[6, 0], [8.4, -2.6]].forEach(([r, y]) => {
+    const pts = [];
+    for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); }
+    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat));
+  });
+
+  function applyTheme() {
+    const colors = { org: tok("--org"), admin: tok("--admin"), duty: tok("--duty"), task: tok("--task") };
+    nodes.forEach(n => n.mesh.material.color.set(colors[n.kind]));
+    lineMat.color.set(tok("--line"));
+    ringMat.color.set(tok("--line"));
+    highlight(selected);
+  }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ---------- Камера и управление ----------
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const DEFAULT = { theta: 0.6, phi: 1.15, dist: 22 };
+  let view = { ...DEFAULT };
+  let autoRotate = !reduceMotion;
+  const target = new THREE.Vector3(0, 1.5, 0);
+  function placeCamera() {
+    camera.position.set(
+      target.x + view.dist * Math.sin(view.phi) * Math.cos(view.theta),
+      target.y + view.dist * Math.cos(view.phi),
+      target.z + view.dist * Math.sin(view.phi) * Math.sin(view.theta)
+    );
+    camera.lookAt(target);
+  }
+
+  const canvas = renderer.domElement;
+  const pointers = new Map();
+  let dragMoved = 0, pinchStart = 0, distStart = 0;
+  canvas.addEventListener("pointerdown", e => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragMoved = 0;
+    if (pointers.size === 2) {
+      const [p, q] = [...pointers.values()];
+      pinchStart = Math.hypot(p.x - q.x, p.y - q.y); distStart = view.dist;
+    }
+  });
+  canvas.addEventListener("pointermove", e => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragMoved += Math.abs(dx) + Math.abs(dy);
+      view.theta += dx * 0.008;
+      view.phi = Math.min(Math.max(view.phi - dy * 0.006, 0.25), 1.7);
+    } else if (pointers.size === 2) {
+      dragMoved = 99;
+      const [p, q] = [...pointers.values()];
+      const d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (pinchStart) view.dist = Math.min(Math.max(distStart * pinchStart / d, 10), 40);
+    }
+  });
+  const endPointer = e => {
+    const wasClick = pointers.size === 1 && dragMoved < 6;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchStart = 0;
+    if (wasClick && e.type === "pointerup") pick(e);
+  };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    view.dist = Math.min(Math.max(view.dist * (1 + Math.sign(e.deltaY) * 0.08), 10), 40);
+  }, { passive: false });
+
+  // ---------- Выбор узла ----------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let selected = adminNode;
+  function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(nodes.map(n => n.mesh))[0];
+    if (hit) select(hit.object.userData.node);
+  }
+  function highlight(sel) {
+    nodes.forEach(n => {
+      const on = n === sel;
+      n.mesh.material.emissive.set(on ? n.mesh.material.color : 0x000000);
+      n.mesh.material.emissiveIntensity = on ? 0.35 : 0;
+      n.mesh.scale.setScalar(on ? 1.25 : 1);
+    });
+  }
+  function select(n) {
+    selected = n;
+    highlight(n);
+    const d = n.data;
+    document.getElementById("p-kind").textContent = KIND_LABEL[n.kind];
+    document.getElementById("p-title").textContent = d.name;
+    let desc = d.desc || "", items = [];
+    if (n.kind === "org") items = ["Системный администратор (1 участник)"];
+    if (n.kind === "admin") items = d.children.map(c => c.name);
+    if (n.kind === "duty") { desc = "Подчиняется: системный администратор."; items = d.tasks; }
+    if (n.kind === "task") { desc = "Входит в зону «" + d.parent.name + "». Исполнитель: системный администратор."; }
+    document.getElementById("p-desc").textContent = desc;
+    const ul = document.getElementById("p-list");
+    ul.replaceChildren(...items.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+  }
+
+  document.getElementById("btn-rotate").addEventListener("click", e => {
+    autoRotate = !autoRotate;
+    e.currentTarget.textContent = autoRotate ? "Пауза вращения" : "Вращать";
+  });
+  document.getElementById("btn-reset").addEventListener("click", () => { view = { ...DEFAULT }; });
+  if (!autoRotate) document.getElementById("btn-rotate").textContent = "Вращать";
+
+  // ---------- Рендер ----------
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (w < 520) DEFAULT.dist = 30; else DEFAULT.dist = 22;
+  }
+  window.addEventListener("resize", resize);
+
+  const v = new THREE.Vector3();
+  function updateLabels() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    nodes.forEach(n => {
+      v.copy(n.mesh.position).project(camera);
+      const show = v.z < 1 && (n.kind !== "task" || n === selected || (selected && selected.data === n.data.parent));
+      n.label.style.opacity = show ? 1 : 0;
+      n.label.style.left = ((v.x + 1) / 2 * w) + "px";
+      n.label.style.top = ((-v.y + 1) / 2 * h) + "px";
+      n.label.style.zIndex = String(Math.round((1 - v.z) * 1000));
+    });
+  }
+
+  let t0 = performance.now();
+  function frame(t) {
+    const dt = Math.min((t - t0) / 1000, 0.05); t0 = t;
+    if (autoRotate && pointers.size === 0) view.theta += dt * 0.15;
+    nodes[0].mesh.rotation.y += dt * 0.5;
+    placeCamera();
+    renderer.render(scene, camera);
+    updateLabels();
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  view.dist = DEFAULT.dist;
+  applyTheme();
+  select(adminNode);
+  requestAnimationFrame(frame);
+})();
+</script>
