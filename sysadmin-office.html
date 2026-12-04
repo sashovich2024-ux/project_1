@@ -34,10 +34,10 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-display)
 .hs {
   position: absolute; transform: translate(-50%, -50%);
   pointer-events: auto; border: 0; padding: 0; background: none; cursor: pointer;
-  display: flex; align-items: center; gap: 6px; font: inherit;
+  width: 16px; height: 16px; font: inherit;
 }
 .hs .dot {
-  width: 16px; height: 16px; border-radius: 50%;
+  display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
   background: var(--accent); border: 2px solid var(--panel);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
   animation: pulse 2.2s infinite;
@@ -45,9 +45,10 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-display)
 .hs .tip {
   font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--fg);
   background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px; padding: 3px 8px;
-  opacity: 0; transform: translateX(-4px); transition: opacity .15s, transform .15s;
+  position: absolute; left: 24px; top: 50%;
+  opacity: 0; transform: translate(-4px, -50%); transition: opacity .15s, transform .15s; pointer-events: none;
 }
-.hs:hover .tip, .hs:focus-visible .tip { opacity: 1; transform: none; }
+.hs:hover .tip, .hs:focus-visible .tip { opacity: 1; transform: translate(0, -50%); }
 .hs.active .tip { opacity: 0; }
 .hs:focus-visible { outline: none; }
 .hs:focus-visible .dot { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -123,13 +124,26 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function () {
+  // ---------- База данных «Справочные системы» ----------
+  // Сюда вносятся команды: { cmd: "ipconfig", desc: "Показать сетевые настройки" }
+  const DATABASE = {
+    name: "Справочные системы",
+    created: "04.12.2026",
+    categories: [
+      { id: "db_cmd", title: "CMD", full: "Командная строка Windows (cmd.exe).", color: 0x1e1e1e, label: "#e6e6e6", commands: [] },
+      { id: "db_ps", title: "PowerShell", full: "Windows PowerShell и PowerShell 7.", color: 0x012456, label: "#ffffff", commands: [] },
+      { id: "db_linux", title: "Терминал Linux", full: "Bash и стандартные утилиты Linux.", color: 0x300a24, label: "#f6a04d", commands: [] }
+    ]
+  };
+  const totalCommands = DATABASE.categories.reduce((n, c) => n + c.commands.length, 0);
+
   // ---------- Описания объектов ----------
   const INFO = {
     admin: {
       kind: "Участник организации", title: "Системный администратор", object: "Человек за рабочим местом",
       desc: "Отвечает за всю инфраструктуру: доступы, репозитории, сборки, безопасность и резервные копии. Получает приказы от директора и исполняет их.",
       meta: [["Роль на GitHub", "Owner"], ["Подчиняется", "Директору"], ["Зон ответственности", "7"]],
-      listTitle: "Приказы и зоны ответственности", links: ["delegation", "keys", "rack", "board", "camera", "safe", "desk", "shelf"]
+      listTitle: "Приказы и зоны ответственности", links: ["order1", "db", "delegation", "keys", "rack", "board", "camera", "safe", "desk", "shelf"]
     },
     keys: {
       kind: "Зона ответственности", title: "Доступы и учётные записи", object: "Ключница у двери",
@@ -164,16 +178,18 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     director: {
       kind: "Руководитель организации", title: "Директор", object: "Человек за столом руководителя",
       desc: "Руководит организацией и ставит задачи. Принял полномочие делегировать приказы системному администратору.",
-      meta: [["Роль на GitHub", "Owner"], ["Подчинённые", "Системный администратор"], ["Делегирование", "Полномочие принято"]],
+      meta: [["Роль на GitHub", "Owner"], ["Подчинённые", "Системный администратор"], ["Делегирование", "Полномочие принято"], ["Приказ №1", "Исполнен, отчёт получен"]],
       listTitle: "Полномочия",
-      tasks: ["Принимать решения по организации", "Подписывать приказы", "Делегировать исполнение приказов сисадмину", "Утверждать доступы и бюджет"]
+      tasks: ["Принимать решения по организации", "Подписывать приказы", "Делегировать исполнение приказов сисадмину", "Утверждать доступы и бюджет"],
+      links: ["order1", "report"]
     },
     delegation: {
       kind: "Полномочие директора", title: "Делегирование приказов", object: "Путь папки с приказом от директора к сисадмину",
       desc: "Директор подписывает приказ и передаёт его исполнение системному администратору. Сисадмин выполняет приказ и отчитывается.",
       meta: [["От кого", "Директор"], ["Кому", "Системный администратор"], ["Статус", "Принято"]],
       listTitle: "Как проходит приказ",
-      tasks: ["1. Директор формулирует и подписывает приказ", "2. Приказ записывается в реестр", "3. Сисадмин принимает его к исполнению", "4. Сисадмин отчитывается о выполнении"]
+      tasks: ["1. Директор формулирует и подписывает приказ", "2. Приказ записывается в реестр", "3. Сисадмин принимает его к исполнению", "4. Сисадмин отчитывается о выполнении"],
+      links: ["order1", "report"]
     },
     dirdesk: {
       kind: "Кабинет директора", title: "Подписание приказов", object: "Стол руководителя с печатью",
@@ -183,19 +199,58 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     orders: {
       kind: "Кабинет директора", title: "Реестр приказов", object: "Шкаф с папками приказов",
       desc: "Все приказы с номерами и датами. На GitHub реестр удобно вести как issues в отдельном репозитории организации.",
-      tasks: ["Учёт приказов: номер, дата, исполнитель", "Отметки о выполнении", "Хранение подписанных копий"]
+      tasks: ["Учёт приказов: номер, дата, исполнитель", "Отметки о выполнении", "Хранение подписанных копий"],
+      links: ["order1"]
     },
     chart: {
       kind: "Кабинет директора", title: "Структура организации", object: "Схема на стене",
       desc: "Сейчас в организации два человека: директор ставит задачи, системный администратор отвечает за инфраструктуру и исполняет приказы.",
       listTitle: "Кто есть кто", links: ["director", "admin", "delegation"]
     },
+    order1: {
+      kind: "Приказ №1 · " + DATABASE.created, title: "Создать справочную базу команд", object: "Оранжевая папка, которая летит от директора к сисадмину",
+      anchor: "delegation",
+      desc: "Директор поручает системному администратору создать в шкафу слева от рабочего стола базу данных «Справочные системы» с тремя каталогами для системных команд. Каталоги пока оставить пустыми.",
+      meta: [["От кого", "Директор"], ["Исполнитель", "Системный администратор"], ["Статус", "Исполнен, отчёт сдан"]],
+      listTitle: "Ход исполнения",
+      tasks: ["✓ Приказ подписан и передан сисадмину", "✓ В шкафу слева от стола создана база данных", "✓ Создан раздел «Справочные системы»", "✓ Созданы каталоги CMD, PowerShell и «Терминал Linux», пока пустые", "✓ Отчёт передан директору"],
+      links: ["db", "report"]
+    },
+    report: {
+      kind: "Отчёт об исполнении · " + DATABASE.created, title: "Отчёт по приказу №1", object: "Зелёная папка, которая возвращается от сисадмина к директору",
+      desc: "Системный администратор докладывает директору: база данных создана, три каталога готовы к заполнению.",
+      meta: [["От кого", "Системный администратор"], ["Кому", "Директор"], ["Результат", "Выполнено полностью"]],
+      listTitle: "Содержание отчёта",
+      tasks: ["База данных «" + DATABASE.name + "» создана в шкафу слева от рабочего стола"]
+        .concat(DATABASE.categories.map(c => "Каталог «" + c.title + "»: команд " + c.commands.length))
+        .concat(["Каталоги оставлены пустыми для дальнейшего заполнения"]),
+      links: ["db"]
+    },
+    db: {
+      kind: "База данных · создана по приказу №1", title: DATABASE.name, object: "Верхняя полка шкафа слева от рабочего стола",
+      desc: "Справочник системных команд с описаниями. В нём три каталога. Сейчас все они пустые и ждут заполнения.",
+      meta: [["Каталогов", String(DATABASE.categories.length)], ["Команд всего", String(totalCommands)], ["Владелец", "Системный администратор"]],
+      listTitle: "Каталоги", links: DATABASE.categories.map(c => c.id)
+    },
     shelf: {
       kind: "Зона ответственности", title: "Документация", object: "Книжный шкаф с регламентами",
       desc: "Правила и инструкции, чтобы следующий участник разобрался без устных объяснений.",
-      tasks: ["README и CONTRIBUTING", "Регламент выдачи доступов", "Инструкция по восстановлению из бэкапа"]
+      tasks: ["README и CONTRIBUTING", "Регламент выдачи доступов", "Инструкция по восстановлению из бэкапа"],
+      links: ["db"]
     }
   };
+  DATABASE.categories.forEach(c => {
+    const n = c.commands.length;
+    INFO[c.id] = {
+      kind: "Каталог базы «" + DATABASE.name + "»", title: c.title, object: "Короб «" + c.title + "» на верхней полке шкафа",
+      anchor: "db", linkLabel: c.title + " · " + (n ? "команд: " + n : "пусто"),
+      desc: c.full + (n ? "" : " Каталог пока пустой: команды с описаниями будут внесены позже."),
+      meta: [["Команд", String(n)], ["База данных", DATABASE.name]],
+      listTitle: "Команды",
+      tasks: n ? c.commands.map(x => x.cmd + " — " + x.desc) : ["Пока пусто"],
+      links: ["db"]
+    };
+  });
 
   // ---------- Сцена ----------
   const stage = document.getElementById("stage");
@@ -398,7 +453,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   box(shelf, 1.7, 2.4, 0.03, 0x84593a, 0, 1.2, -0.24);
   const bookCols = [0xb5483b, 0x2f6f9e, 0xe0b04a, 0x3f8a64, 0x6b4f8f, 0xd9d2c4, 0x2b3a4f];
   [0.62, 1.22, 1.82].forEach((y, row) => box(shelf, 1.6, 0.04, 0.48, wood, 0, y - 0.02, 0));
-  [0.06, 0.64, 1.24, 1.84].forEach((y, row) => {
+  [0.06, 0.64, 1.24].forEach((y, row) => {
     let x = -0.75, i = row * 3;
     while (x < 0.7) {
       const w = 0.07 + ((i * 7) % 5) * 0.015, h = 0.36 + ((i * 11) % 4) * 0.04;
@@ -406,6 +461,24 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       x += w + 0.012; i++;
     }
   });
+
+  // ---------- База данных на верхней полке ----------
+  DATABASE.categories.forEach((c, i) => {
+    const g = zone(c.id, -2.35 + (i - 1) * 0.52, 0, -3.72);
+    box(g, 0.48, 0.44, 0.36, c.color, 0, 2.06, 0.03, { r: 0.5 });
+    const tex = canvasTex(256, 160, (ctx, w, h) => {
+      ctx.fillStyle = "#" + c.color.toString(16).padStart(6, "0"); ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = c.label; ctx.textAlign = "center";
+      ctx.font = "bold " + (c.title.length > 6 ? 34 : 52) + "px monospace";
+      if (c.title === "Терминал Linux") { ctx.fillText("Linux", w / 2, 70); ctx.font = "26px monospace"; ctx.fillText("терминал", w / 2, 112); }
+      else ctx.fillText(c.title, w / 2, 96);
+      ctx.font = "20px sans-serif"; ctx.globalAlpha = .7; ctx.fillText(c.commands.length ? c.commands.length + " команд" : "пусто", w / 2, 148);
+    });
+    add(g, new THREE.PlaneGeometry(0.44, 0.275), 0xffffff, 0, 2.06, 0.215, { map: tex, cast: false });
+  });
+  const dbSign = zone("db", -2.35, 0, -3.72);
+  const signTex = canvasTex(512, 48, (g, w, h) => { g.fillStyle = "#f1e6d4"; g.fillRect(0, 0, w, h); g.fillStyle = "#3a2a1e"; g.font = "bold 28px sans-serif"; g.textAlign = "center"; g.fillText("СПРАВОЧНЫЕ СИСТЕМЫ", w / 2, 34); });
+  add(dbSign, new THREE.PlaneGeometry(1.5, 0.14), 0xffffff, 0, 2.38, 0.255, { map: signTex, cast: false });
 
   // ---------- Доска CI/CD ----------
   const board = zone("board", 3.4, 0, -3.96);
@@ -561,16 +634,28 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     b.userData.glow = true;
     delegation.add(b);
   }
-  const folder = new THREE.Group(); delegation.add(folder);
+  const folder = zone("order1", 0, 0, 0);
   box(folder, 0.44, 0.05, 0.32, 0xd0782a, 0, 0, 0);
   box(folder, 0.38, 0.012, 0.27, 0xffffff, 0, 0.032, 0);
   box(folder, 0.2, 0.004, 0.02, 0xa33b2c, 0.04, 0.04, 0.06, { cast: false });
+
+  // Отчёт: обратный путь от сисадмина к директору
+  const reportZone = zone("report", 0, 0, 0);
+  const curveBack = new THREE.QuadraticBezierCurve3(new THREE.Vector3(1.9, 1.15, -2.6), new THREE.Vector3(5.2, 5.6, -2.9), new THREE.Vector3(9.5, 1.2, -2.2));
+  for (let i = 1; i < 30; i++) {
+    const b = new THREE.Mesh(beadGeo, mat(0x3f9a6a, { e: 0x3f9a6a, ei: 0.6 }));
+    b.position.copy(curveBack.getPoint(i / 30)); b.userData.glow = true; reportZone.add(b);
+  }
+  const rfolder = new THREE.Group(); reportZone.add(rfolder);
+  box(rfolder, 0.44, 0.05, 0.32, 0x3f9a6a, 0, 0, 0);
+  box(rfolder, 0.38, 0.012, 0.27, 0xffffff, 0, 0.032, 0);
+  box(rfolder, 0.12, 0.004, 0.12, 0x3f9a6a, 0.08, 0.04, 0.04, { cast: false });
 
   // ---------- Подсветка и выбор ----------
   const allMeshes = id => { const out = []; zones[id].traverse(o => o.isMesh && out.push(o)); return out; };
   Object.keys(zones).forEach(id => allMeshes(id).forEach(m => { m.userData.baseE = m.material.emissive.clone(); m.userData.baseEI = m.material.emissiveIntensity; }));
   function glowZone(id, on) {
-    if (!id) return;
+    if (!id || !zones[id]) return;
     allMeshes(id).forEach(m => {
       if (m.userData.glow) return;
       m.material.emissive.copy(m.userData.baseE);
@@ -582,9 +667,9 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   // Точки-подсказки
   const HOTSPOTS = {
     admin: [0.6, 2.0, -2.1], desk: [1.75, 1.35, -2.7], rack: [-4.3, 3.3, -2.8], safe: [-4.0, 1.7, -1.95],
-    shelf: [-2.35, 2.75, -3.5], board: [3.4, 3.3, -3.9], camera: [-4.45, 3.4, -3.45], keys: [-4.85, 2.55, 0.2],
+    shelf: [-1.75, 1.0, -3.45], db: [-2.35, 2.75, -3.45], board: [3.4, 3.3, -3.9], camera: [-4.45, 3.4, -3.45], keys: [-4.85, 2.55, 0.2],
     director: [8.7, 2.05, -2.95], dirdesk: [9.75, 1.45, -1.55], orders: [11.7, 2.5, -1.3], chart: [6.9, 3.25, -3.9],
-    delegation: curve.getPoint(0.5).toArray()
+    delegation: curve.getPoint(0.5).toArray(), report: curveBack.getPoint(0.5).toArray()
   };
   const hsWrap = document.getElementById("hotspots");
   const hsEls = {};
@@ -604,19 +689,20 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   // Панель
   const panel = document.getElementById("panel");
   let selected = null;
+  const anchorOf = id => hsEls[id] ? id : INFO[id].anchor;
   function open(id) {
     if (id === selected && panel.classList.contains("open")) { close(); return; }
     const d = INFO[id];
-    if (selected && hsEls[selected]) hsEls[selected].el.classList.remove("active");
+    if (selected) hsEls[anchorOf(selected)].el.classList.remove("active");
     glowZone(selected, false);
     selected = id;
     glowZone(id, true);
-    hsEls[id].el.classList.add("active");
+    hsEls[anchorOf(id)].el.classList.add("active");
     document.getElementById("p-kind").textContent = d.kind;
     document.getElementById("p-title").textContent = d.title;
     document.getElementById("p-object").textContent = "Объект в комнате: " + d.object.toLowerCase();
     document.getElementById("p-desc").textContent = d.desc;
-    const meta = d.meta || [["Ответственный", "Системный администратор"], ["Задач", String(d.tasks.length)]];
+    const meta = d.meta || [["Ответственный", "Системный администратор"], ["Задач", String((d.tasks || []).length)]];
     document.getElementById("p-meta").replaceChildren(...meta.flatMap(([k, v]) => {
       const dt = document.createElement("dt"); dt.textContent = k;
       const dd = document.createElement("dd"); dd.textContent = v;
@@ -624,23 +710,21 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     }));
     document.getElementById("p-list-title").textContent = d.listTitle || "Задачи";
     const ul = document.getElementById("p-list");
-    if (d.links) {
-      ul.replaceChildren(...d.links.map(k => {
-        const li = document.createElement("li"), b = document.createElement("button");
-        b.type = "button"; b.textContent = INFO[k].title + " · " + INFO[k].object.toLowerCase();
-        b.addEventListener("click", () => open(k));
-        li.appendChild(b); return li;
-      }));
-    } else {
-      ul.replaceChildren(...d.tasks.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
-    }
+    const items = (d.tasks || []).map(t => { const li = document.createElement("li"); li.textContent = t; return li; });
+    (d.links || []).forEach(k => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.textContent = "→ " + (INFO[k].linkLabel || INFO[k].title + " · " + INFO[k].object.toLowerCase());
+      b.addEventListener("click", () => open(k));
+      li.appendChild(b); items.push(li);
+    });
+    ul.replaceChildren(...items);
     panel.scrollTop = 0;
     placePopover(stage.clientWidth, stage.clientHeight);
     panel.classList.add("open");
   }
   function close() {
     panel.classList.remove("open");
-    if (selected) { glowZone(selected, false); hsEls[selected].el.classList.remove("active"); }
+    if (selected) { glowZone(selected, false); hsEls[anchorOf(selected)].el.classList.remove("active"); }
     selected = null;
     if (hovered) glowZone(hovered, true);
   }
@@ -740,7 +824,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     if (selected) placePopover(w, h);
   }
   function placePopover(w, h) {
-    const hs = hsEls[selected].el;
+    const hs = hsEls[anchorOf(selected)].el;
     const x = parseFloat(hs.style.left), y = parseFloat(hs.style.top);
     const pw = panel.offsetWidth, ph = panel.offsetHeight, gap = 18, m = 16;
     let left = x + gap, originX = "left";
@@ -761,12 +845,19 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       head.rotation.x = Math.sin(s * 1.3) * 0.03;
       darms[1].rotation.x = 1.05 + Math.max(0, Math.sin(s * 2.2)) * 0.12;
       dhead.rotation.y = Math.sin(s * 0.4) * 0.15;
-      const cyc = (s % 5) / 3.4;
+      const ease = c => c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+      const ph = s % 9, cyc = ph / 3.4, back = (ph - 4.6) / 3.4;
       folder.visible = cyc <= 1;
       if (cyc <= 1) {
-        const e = cyc < 0.5 ? 2 * cyc * cyc : 1 - Math.pow(-2 * cyc + 2, 2) / 2;
+        const e = ease(cyc);
         folder.position.copy(curve.getPoint(e));
         folder.rotation.set(0, e * Math.PI * 2, Math.sin(e * Math.PI) * 0.3);
+      }
+      rfolder.visible = back >= 0 && back <= 1;
+      if (rfolder.visible) {
+        const e = ease(back);
+        rfolder.position.copy(curveBack.getPoint(e));
+        rfolder.rotation.set(0, -e * Math.PI * 2, Math.sin(e * Math.PI) * 0.3);
       }
       ledTimer += dt;
       if (ledTimer > 0.15) {
@@ -775,7 +866,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
         camLed.material.emissiveIntensity = Math.sin(s * 4) > 0 ? 1 : 0.15;
       }
     }
-    if (reduceMotion) folder.position.copy(curve.getPoint(0.5));
+    if (reduceMotion) { folder.position.copy(curve.getPoint(0.5)); rfolder.position.copy(curveBack.getPoint(0.5)); }
     placeCamera();
     renderer.render(scene, camera);
     updateHotspots();
