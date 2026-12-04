@@ -130,12 +130,16 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     name: "Справочные системы",
     created: "04.12.2026",
     categories: [
-      { id: "db_cmd", title: "CMD", full: "Командная строка Windows (cmd.exe).", color: 0x1e1e1e, label: "#e6e6e6", commands: [] },
+      { id: "db_cmd", title: "CMD", full: "Командная строка Windows (cmd.exe).", color: 0x1e1e1e, label: "#e6e6e6", commands: [
+        { cmd: "ipconfig", desc: "Показывает сетевые настройки Windows: IP-адрес, маску подсети и основной шлюз каждого сетевого адаптера. Ключи: /all — полные сведения, включая MAC-адрес, DHCP и DNS-серверы; /release и /renew — освободить и заново получить IP-адрес от DHCP-сервера; /flushdns — очистить кэш DNS; /displaydns — показать кэш DNS." }
+      ] },
       { id: "db_ps", title: "PowerShell", full: "Windows PowerShell и PowerShell 7.", color: 0x012456, label: "#ffffff", commands: [] },
       { id: "db_linux", title: "Терминал Linux", full: "Bash и стандартные утилиты Linux.", color: 0x300a24, label: "#f6a04d", commands: [] }
     ]
   };
   const totalCommands = DATABASE.categories.reduce((n, c) => n + c.commands.length, 0);
+  const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+  const countLabel = n => n ? n + " " + plural(n, "команда", "команды", "команд") : "пусто";
 
   // ---------- Описания объектов ----------
   const INFO = {
@@ -222,13 +226,13 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       meta: [["От кого", "Системный администратор"], ["Кому", "Директор"], ["Результат", "Выполнено полностью"]],
       listTitle: "Содержание отчёта",
       tasks: ["База данных «" + DATABASE.name + "» создана в шкафу слева от рабочего стола"]
-        .concat(DATABASE.categories.map(c => "Каталог «" + c.title + "»: команд " + c.commands.length))
+        .concat(DATABASE.categories.map(c => "Каталог «" + c.title + "»: пусто"))
         .concat(["Каталоги оставлены пустыми для дальнейшего заполнения"]),
       links: ["db"]
     },
     db: {
       kind: "База данных · создана по приказу №1", title: DATABASE.name, object: "Верхняя полка шкафа слева от рабочего стола",
-      desc: "Справочник системных команд с описаниями. В нём три каталога. Сейчас все они пустые и ждут заполнения.",
+      desc: "Справочник системных команд с описаниями. В нём три каталога: " + DATABASE.categories.map(c => c.title + " — " + countLabel(c.commands.length)).join(", ") + ".",
       meta: [["Каталогов", String(DATABASE.categories.length)], ["Команд всего", String(totalCommands)], ["Владелец", "Системный администратор"]],
       listTitle: "Каталоги", links: DATABASE.categories.map(c => c.id)
     },
@@ -243,7 +247,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     const n = c.commands.length;
     INFO[c.id] = {
       kind: "Каталог базы «" + DATABASE.name + "»", title: c.title, object: "Короб «" + c.title + "» на верхней полке шкафа",
-      anchor: "db", linkLabel: c.title + " · " + (n ? "команд: " + n : "пусто"),
+      anchor: "db", linkLabel: c.title + " · " + countLabel(n),
       desc: c.full + (n ? "" : " Каталог пока пустой: команды с описаниями будут внесены позже."),
       meta: [["Команд", String(n)], ["База данных", DATABASE.name]],
       listTitle: "Команды",
@@ -472,7 +476,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       ctx.font = "bold " + (c.title.length > 6 ? 34 : 52) + "px monospace";
       if (c.title === "Терминал Linux") { ctx.fillText("Linux", w / 2, 70); ctx.font = "26px monospace"; ctx.fillText("терминал", w / 2, 112); }
       else ctx.fillText(c.title, w / 2, 96);
-      ctx.font = "20px sans-serif"; ctx.globalAlpha = .7; ctx.fillText(c.commands.length ? c.commands.length + " команд" : "пусто", w / 2, 148);
+      ctx.font = "20px sans-serif"; ctx.globalAlpha = .7; ctx.fillText(countLabel(c.commands.length), w / 2, 148);
     });
     add(g, new THREE.PlaneGeometry(0.44, 0.275), 0xffffff, 0, 2.06, 0.215, { map: tex, cast: false });
   });
@@ -700,7 +704,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     hsEls[anchorOf(id)].el.classList.add("active");
     document.getElementById("p-kind").textContent = d.kind;
     document.getElementById("p-title").textContent = d.title;
-    document.getElementById("p-object").textContent = "Объект в комнате: " + d.object.toLowerCase();
+    document.getElementById("p-object").textContent = "Объект в комнате: " + d.object.charAt(0).toLowerCase() + d.object.slice(1);
     document.getElementById("p-desc").textContent = d.desc;
     const meta = d.meta || [["Ответственный", "Системный администратор"], ["Задач", String((d.tasks || []).length)]];
     document.getElementById("p-meta").replaceChildren(...meta.flatMap(([k, v]) => {
@@ -713,7 +717,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     const items = (d.tasks || []).map(t => { const li = document.createElement("li"); li.textContent = t; return li; });
     (d.links || []).forEach(k => {
       const li = document.createElement("li"), b = document.createElement("button");
-      b.type = "button"; b.textContent = "→ " + (INFO[k].linkLabel || INFO[k].title + " · " + INFO[k].object.toLowerCase());
+      b.type = "button"; b.textContent = "→ " + (INFO[k].linkLabel || INFO[k].title + " · " + INFO[k].object.charAt(0).toLowerCase() + INFO[k].object.slice(1));
       b.addEventListener("click", () => open(k));
       li.appendChild(b); items.push(li);
     });
