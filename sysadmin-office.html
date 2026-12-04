@@ -150,7 +150,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       kind: "Участник организации", title: "Системный администратор", object: "Человек за рабочим местом",
       desc: "Отвечает за всю инфраструктуру: доступы, репозитории, сборки, безопасность и резервные копии. Получает приказы от директора и исполняет их.",
       meta: [["Роль на GitHub", "Owner"], ["Подчиняется", "Директору"], ["Зон ответственности", "7"]],
-      listTitle: "Приказы и зоны ответственности", links: ["order1", "report2", "db", "delegation", "keys", "rack", "board", "camera", "safe", "desk", "shelf"]
+      listTitle: "Приказы и зоны ответственности", links: ["order1", "db", "delegation", "keys", "rack", "board", "camera", "safe", "desk", "shelf"]
     },
     keys: {
       kind: "Зона ответственности", title: "Доступы и учётные записи", object: "Ключница у двери",
@@ -185,10 +185,10 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     director: {
       kind: "Руководитель организации", title: "Директор", object: "Человек за столом руководителя",
       desc: "Руководит организацией и ставит задачи. Принял полномочие делегировать приказы системному администратору.",
-      meta: [["Роль на GitHub", "Owner"], ["Подчинённые", "Системный администратор"], ["Делегирование", "Полномочие принято"], ["Приказ №1", "Исполнен, отчёт получен"], ["Отчёт о наполнении базы", "Получен 04.12.2026"]],
+      meta: [["Роль на GitHub", "Owner"], ["Подчинённые", "Системный администратор"], ["Делегирование", "Полномочие принято"], ["Приказ №1", "Исполнен, отчёт получен"]],
       listTitle: "Полномочия",
       tasks: ["1. Принимать решения по организации", "2. Делегировать исполнение приказов сисадмину"],
-      links: ["order1", "report2"]
+      links: ["order1"]
     },
     delegation: {
       kind: "Полномочие директора", title: "Делегирование приказов", object: "Путь папки с приказом от директора к сисадмину",
@@ -196,7 +196,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       meta: [["От кого", "Директор"], ["Кому", "Системный администратор"], ["Статус", "Принято"]],
       listTitle: "Как проходит приказ",
       tasks: ["1. Директор формулирует и подписывает приказ", "2. Приказ записывается в реестр", "3. Сисадмин принимает его к исполнению", "4. Сисадмин отчитывается о выполнении"],
-      links: ["order1", "report2"]
+      links: ["order1"]
     },
     dirdesk: {
       kind: "Кабинет директора", title: "Подписание приказов", object: "Стол руководителя с печатью",
@@ -221,14 +221,6 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       meta: [["От кого", "Директор"], ["Исполнитель", "Системный администратор"], ["Статус", "Исполнен, отчёт сдан"]],
       listTitle: "Ход исполнения",
       tasks: ["✓ Приказ подписан и передан сисадмину", "✓ В шкафу слева от стола создана база данных", "✓ Создан раздел «Справочные системы»", "✓ Созданы каталоги CMD, PowerShell и «Терминал Linux», пока пустые", "✓ Отчёт передан директору"],
-      links: ["db"]
-    },
-    report2: {
-      kind: "Отчёт сисадмина · 04.12.2026", title: "Отчёт о наполнении справочной базы", object: "Зелёная папка, которая летит от сисадмина к директору",
-      desc: "Системный администратор докладывает директору: в базу «" + DATABASE.name + "» внесены первые три команды с описаниями, ключами и примерами.",
-      meta: [["От кого", "Системный администратор"], ["Кому", "Директор"], ["Внесено команд", "3"], ["Статус", "Передан директору"]],
-      listTitle: "Проделанная работа",
-      tasks: ["✓ CMD: внесена команда ipconfig, сетевые настройки адаптеров", "✓ CMD: внесена команда ping, проверка связи с узлом сети", "✓ Терминал Linux: внесена команда ls, содержимое каталога", "PowerShell: пока пусто, ждёт заполнения", "Итого в базе: 3 команды в двух каталогах из трёх"],
       links: ["db"]
     },
     db: {
@@ -644,18 +636,6 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
   box(folder, 0.38, 0.012, 0.27, 0xffffff, 0, 0.032, 0);
   box(folder, 0.2, 0.004, 0.02, 0xa33b2c, 0.04, 0.04, 0.06, { cast: false });
 
-  // Отчёт: обратный путь от сисадмина к директору
-  const reportZone = zone("report2", 0, 0, 0);
-  const curveBack = new THREE.QuadraticBezierCurve3(new THREE.Vector3(1.9, 1.15, -2.6), new THREE.Vector3(5.2, 5.6, -2.9), new THREE.Vector3(9.5, 1.2, -2.2));
-  for (let i = 1; i < 30; i++) {
-    const b = new THREE.Mesh(beadGeo, mat(0x3f9a6a, { e: 0x3f9a6a, ei: 0.6 }));
-    b.position.copy(curveBack.getPoint(i / 30)); b.userData.glow = true; reportZone.add(b);
-  }
-  const rfolder = new THREE.Group(); reportZone.add(rfolder);
-  box(rfolder, 0.44, 0.05, 0.32, 0x3f9a6a, 0, 0, 0);
-  box(rfolder, 0.38, 0.012, 0.27, 0xffffff, 0, 0.032, 0);
-  box(rfolder, 0.12, 0.004, 0.12, 0x3f9a6a, 0.08, 0.04, 0.04, { cast: false });
-
   // ---------- Подсветка и выбор ----------
   const allMeshes = id => { const out = []; zones[id].traverse(o => o.isMesh && out.push(o)); return out; };
   Object.keys(zones).forEach(id => allMeshes(id).forEach(m => { m.userData.baseE = m.material.emissive.clone(); m.userData.baseEI = m.material.emissiveIntensity; }));
@@ -674,7 +654,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
     admin: [0.6, 2.0, -2.1], desk: [1.75, 1.35, -2.7], rack: [-4.3, 3.3, -2.8], safe: [-4.0, 1.7, -1.95],
     shelf: [-1.75, 1.0, -3.45], db: [-2.35, 2.75, -3.45], board: [3.4, 3.3, -3.9], camera: [-4.45, 3.4, -3.45], keys: [-4.85, 2.55, 0.2],
     director: [8.7, 2.05, -2.95], dirdesk: [9.75, 1.45, -1.55], orders: [11.7, 2.5, -1.3], chart: [6.9, 3.25, -3.9],
-    delegation: curve.getPoint(0.5).toArray(), report2: curveBack.getPoint(0.5).toArray()
+    delegation: curve.getPoint(0.5).toArray()
   };
   const hsWrap = document.getElementById("hotspots");
   const hsEls = {};
@@ -851,18 +831,12 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
       darms[1].rotation.x = 1.05 + Math.max(0, Math.sin(s * 2.2)) * 0.12;
       dhead.rotation.y = Math.sin(s * 0.4) * 0.15;
       const ease = c => c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
-      const ph = s % 9, cyc = ph / 3.4, back = (ph - 4.6) / 3.4;
+      const ph = s % 5, cyc = ph / 3.4;
       folder.visible = cyc <= 1;
       if (cyc <= 1) {
         const e = ease(cyc);
         folder.position.copy(curve.getPoint(e));
         folder.rotation.set(0, e * Math.PI * 2, Math.sin(e * Math.PI) * 0.3);
-      }
-      rfolder.visible = back >= 0 && back <= 1;
-      if (rfolder.visible) {
-        const e = ease(back);
-        rfolder.position.copy(curveBack.getPoint(e));
-        rfolder.rotation.set(0, -e * Math.PI * 2, Math.sin(e * Math.PI) * 0.3);
       }
       ledTimer += dt;
       if (ledTimer > 0.15) {
@@ -871,7 +845,7 @@ button.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
         camLed.material.emissiveIntensity = Math.sin(s * 4) > 0 ? 1 : 0.15;
       }
     }
-    if (reduceMotion) { folder.position.copy(curve.getPoint(0.5)); rfolder.position.copy(curveBack.getPoint(0.5)); }
+    if (reduceMotion) { folder.position.copy(curve.getPoint(0.5)); }
     placeCamera();
     renderer.render(scene, camera);
     updateHotspots();
